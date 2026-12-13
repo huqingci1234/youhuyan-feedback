@@ -6,7 +6,7 @@
  $("message").addEventListener("input",e=>$("count").textContent=e.target.value.length+" / 3000");
  $("images").addEventListener("change",e=>{selected=Array.from(e.target.files).slice(0,4);$("preview").replaceChildren();selected.forEach(file=>{if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)return;const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="待上传截图";$("preview").append(img)})});
  function show(el,msg,error=false){el.hidden=false;el.className="result"+(error?" error":"");el.textContent=msg}
- async function request(path,opts={}){if(!api)throw Error("服务端尚未连接。");const r=await fetch(api+path,opts);const d=await r.json().catch(()=>({error:"服务器返回格式错误"}));if(!r.ok)throw Error(d.error||"请求失败");return d}
+ async function request(path,opts={}){const r=await fetch(api+path,opts);const d=await r.json().catch(()=>({error:"服务器返回格式错误"}));if(!r.ok)throw Error(d.error||"请求失败");return d}
  $("feedbackForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector("button[type=submit]"),out=$("submitResult");btn.disabled=true;btn.textContent="正在提交…";try{
   if(selected.length>4)throw Error("最多上传 4 张图片");
   for(const file of selected)if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw Error("图片仅支持 JPG、PNG、WEBP，且每张不超过 8MB");
