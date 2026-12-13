@@ -3,7 +3,7 @@ import { createHash, randomBytes, createPublicKey, verify as cryptoVerify } from
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10000 });
 const ORIGIN = process.env.ALLOWED_ORIGIN || "*";
-const ADMIN_EMAIL = "89781207@aliyun.com";
+const ADMIN_EMAIL = "89181207@aliyun.com";
 const AUTH_BASE = process.env.NEON_AUTH_BASE_URL || "https://ep-round-surf-be88xps2.neonauth.c-9.us-east-2.aws.neon.tech/feedback/auth";
 const JWKS_URL = process.env.NEON_AUTH_JWKS_URL || AUTH_BASE.replace(/\/$/,"") + "/.well-known/jwks.json";
 let jwksCache = { keys: [], expires: 0 };
