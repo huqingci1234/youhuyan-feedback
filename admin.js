@@ -1,7 +1,43 @@
+import { createAuthClient } from "https://esm.sh/@neon/auth";
 (() => {
- const api=((window.FEEDBACK_CONFIG||{}).API_BASE||"").replace(/\/$/,""),$=id=>document.getElementById(id);
- let token="";
+ const api=((window.FEEDBACK_CONFIG||{}).API_BASE||"").replace(/\/$/,"");
+ const auth=createAuthClient("https://ep-round-surf-be88xps2.neonauth.c-9.us-east-2.aws.neon.tech/feedback/auth");
+ const $=id=>document.getElementById(id);
+ const ADMIN_EMAIL="89781207@aliyun.com";
+ let bearer="";
  const say=(s,err=false)=>{const el=$("status");el.hidden=false;el.className="result"+(err?" error":"");el.textContent=s};
- async function call(path,opts={}){const r=await fetch(api+path,{...opts,headers:{...(opts.headers||{}),Authorization:"Bearer "+token}});const d=await r.json().catch(()=>({error:"服务器返回错误"}));if(!r.ok)throw Error(d.error||"请求失败");return d}
- $("load").addEventListener("click",async()=>{token=$("token").value.trim();if(!token){say("请填写管理员密钥",true);return}try{const d=await call("/api/admin/feedback");$("items").replaceChildren();say("验证成功，共加载 "+d.items.length+" 条反馈。");d.items.forEach(item=>{const card=document.createElement("section");card.className="panel";card.style.marginTop="14px";const h=document.createElement("h3");h.textContent=(item.nickname||"访客")+" · "+item.status;const time=document.createElement("p");time.style.color="#91a2b8";time.textContent=new Date(item.created_at).toLocaleString();const msg=document.createElement("p");msg.style.whiteSpace="pre-wrap";msg.textContent=item.message;const id=document.createElement("small");id.style.color="#91a2b8";id.textContent="记录编号："+item.id;const ta=document.createElement("textarea");ta.placeholder="输入给用户的回复…";ta.style.marginTop="12px";const btn=document.createElement("button");btn.className="submit";btn.textContent="发送回复";btn.addEventListener("click",async()=>{btn.disabled=true;try{await call("/api/admin/reply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message_id:item.id,body:ta.value})});ta.value="";say("回复已发送。")}catch(e){say(e.message,true)}finally{btn.disabled=false}});card.append(h,time,msg,id,ta,btn);$("items").append(card)})}catch(e){say(e.message,true);$("items").replaceChildren()}});
+ async function getBearer(){
+   const session=await auth.getSession();
+   const user=session?.data?.user;
+   if(!user||String(user.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("当前账号不是授权管理员邮箱。");
+   const token=await auth.token();
+   if(token?.error||!token?.data?.token)throw Error("获取登录凭证失败，请重新登录。");
+   bearer=token.data.token;
+   $("loginPanel").hidden=true;$("signedPanel").hidden=false;
+   $("signedEmail").textContent=user.email;
+ }
+ async function call(path,opts={}){
+   const r=await fetch(api+path,{...opts,headers:{...(opts.headers||{}),Authorization:"Bearer "+bearer}});
+   const d=await r.json().catch(()=>({error:"服务器返回错误"}));
+   if(!r.ok)throw Error(d.error||"请求失败");return d;
+ }
+ async function loadItems(){
+   try{const d=await call("/api/admin/feedback");$("items").replaceChildren();say("已加载 "+d.items.length+" 条反馈。");
+     d.items.forEach(item=>{
+       const card=document.createElement("section");card.className="panel";card.style.marginTop="14px";
+       const h=document.createElement("h3");h.textContent=(item.nickname||"访客")+" · "+item.status;
+       const time=document.createElement("p");time.style.color="#91a2b8";time.textContent=new Date(item.created_at).toLocaleString();
+       const msg=document.createElement("p");msg.style.whiteSpace="pre-wrap";msg.textContent=item.message;
+       const ta=document.createElement("textarea");ta.placeholder="输入给用户的回复…";ta.style.marginTop="12px";
+       const btn=document.createElement("button");btn.className="submit";btn.textContent="发送回复";
+       btn.addEventListener("click",async()=>{btn.disabled=true;try{await call("/api/admin/reply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message_id:item.id,body:ta.value})});ta.value="";say("回复已发送。");}catch(e){say(e.message,true)}finally{btn.disabled=false}});
+       card.append(h,time,msg,ta,btn);$("items").append(card);
+     });
+   }catch(e){say(e.message,true);if(/身份|凭证|Unauthorized/i.test(e.message)){await auth.signOut();$("loginPanel").hidden=false;$("signedPanel").hidden=true;}}
+ }
+ $("login").addEventListener("click",async()=>{try{const email=$("email").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)throw Error("邮箱不在管理员授权名单中。");const r=await auth.signIn.email({email,password:$("password").value});if(r?.error)throw Error(r.error.message||"邮箱或密码错误");await getBearer();say("登录成功。");await loadItems();}catch(e){say(e.message||"登录失败",true)}});
+ $("signup").addEventListener("click",async()=>{try{const email=$("email").value.trim().toLowerCase();if(email!==ADMIN_EMAIL)throw Error("邮箱不在管理员授权名单中。");const password=$("password").value;if(password.length<8)throw Error("请先设置至少 8 位的登录密码。");const r=await auth.signUp.email({email,password,name:"尤湖沿管理员"});if(r?.error)throw Error(r.error.message||"创建账号失败");await getBearer();say("管理员账号创建成功。");await loadItems();}catch(e){say(e.message||"创建账号失败",true)}});
+ $("load").addEventListener("click",loadItems);
+ $("logout").addEventListener("click",async()=>{await auth.signOut();bearer="";$("loginPanel").hidden=false;$("signedPanel").hidden=true;$("items").replaceChildren();say("已退出登录。")});
+ auth.getSession().then(async r=>{const u=r?.data?.user;if(u?.email?.toLowerCase()===ADMIN_EMAIL){try{await getBearer();await loadItems()}catch(e){say(e.message,true)}}}).catch(()=>{});
 })();
