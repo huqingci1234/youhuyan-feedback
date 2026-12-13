@@ -1,0 +1,12 @@
+(() => {
+ const cfg=window.FEEDBACK_CONFIG||{}, api=(cfg.API_BASE||"").replace(/\/$/,"");
+ const $=id=>document.getElementById(id), form=$("feedbackForm"), files=$("images");
+ let selected=[];
+ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("sendView").hidden=b.dataset.view!=="send";$("lookupView").hidden=b.dataset.view!=="lookup"}));
+ $("message").addEventListener("input",e=>$("count").textContent=e.target.value.length+" / 3000");
+ files.addEventListener("change",()=>{selected=Array.from(files.files).slice(0,4);$("preview").replaceChildren();selected.forEach(f=>{if(!f.type.startsWith("image/")||f.size>8*1024*1024)return;const img=document.createElement("img");img.src=URL.createObjectURL(f);img.alt="待上传截图";$("preview").append(img)})});
+ function show(el,msg,error=false){el.hidden=false;el.className="result"+(error?" error":"");el.textContent=msg}
+ async function request(path,opts={}){if(!api)throw Error("服务端尚未连接，当前页面只是前端预览。API 部署完成后即可提交。");const r=await fetch(api+path,opts);const d=await r.json().catch(()=>({error:"服务器返回格式错误"}));if(!r.ok)throw Error(d.error||"请求失败");return d}
+ form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]"),out=$("submitResult");btn.disabled=true;btn.textContent="正在提交…";try{const body={nickname:$("nickname").value.trim(),message:$("message").value.trim(),attachments:[]};if(!body.message)throw Error("请先填写问题描述");const d=await request("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});show(out,"提交成功！请保存下面的查询凭证，之后可在“查询回复”中查看进度："+d.ticket_code);form.reset();selected=[];$("preview").replaceChildren();$("count").textContent="0 / 3000"}catch(err){show(out,err.message,true)}finally{btn.disabled=false;btn.innerHTML='提交反馈 <span>→</span>'}});
+ $("lookupForm").addEventListener("submit",async e=>{e.preventDefault();const out=$("lookupResult");try{const code=$("ticket").value.trim();const d=await request("/api/feedback/"+encodeURIComponent(code));show(out,"反馈状态："+d.status+"；提交时间："+new Date(d.created_at).toLocaleString());(d.replies||[]).forEach(r=>{const p=document.createElement("div");p.className="reply";const small=document.createElement("small");small.textContent="管理员回复";const body=document.createElement("div");body.textContent=r.body;p.append(small,body);out.append(p)})}catch(err){show(out,err.message,true)}});
+})();
