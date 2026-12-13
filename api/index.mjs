@@ -29,12 +29,14 @@ async function admin(req){
   try{
     const header=JSON.parse(b64url(parts[0]).toString("utf8"));
     const payload=JSON.parse(b64url(parts[1]).toString("utf8"));
-    if(header.alg!=="RS256"||!header.kid)return false;
-    const keys=await getJwks(), jwk=keys.find(k=>k.kid===header.kid && k.kty==="RSA");
+    if(!["RS256","EdDSA"].includes(header.alg)||!header.kid)return false;
+    const keys=await getJwks(), jwk=keys.find(k=>k.kid===header.kid);
     if(!jwk)return false;
     const key=createPublicKey({key:jwk,format:"jwk"});
     const signed=Buffer.from(parts[0]+"."+parts[1]);
-    if(!cryptoVerify("RSA-SHA256",signed,key,b64url(parts[2])))return false;
+    const signature=b64url(parts[2]);
+    const valid=header.alg==="EdDSA" ? (jwk.kty==="OKP" && jwk.crv==="Ed25519" && cryptoVerify(null,signed,key,signature)) : (jwk.kty==="RSA" && cryptoVerify("RSA-SHA256",signed,key,signature));
+    if(!valid)return false;
     const issuer=new URL(AUTH_BASE).origin;
     if(payload.iss!==issuer && payload.iss!==AUTH_BASE)return false;
     if(!payload.sub || !payload.exp || payload.exp*1000<Date.now())return false;
