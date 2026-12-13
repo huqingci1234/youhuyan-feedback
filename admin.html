@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>反馈管理 · 尤湖沿</title><link rel="stylesheet" href="./style.css"></head>
+<body><main class="shell"><header class="top"><div class="brand"><span class="brand-mark">Y</span><span>尤湖沿 <small>反馈管理后台</small></span></div><a href="./" style="color:#91a2b8">返回反馈页</a></header>
+<section class="hero"><div class="eyebrow">ADMIN CONSOLE</div><h1>留言管理<br><em>仅管理员可访问</em></h1><p>输入服务端管理员密钥后查看留言并回复。密钥只在当前页面内存中使用，不会保存到浏览器。</p></section>
+<section class="panel"><label for="token">管理员密钥</label><input id="token" type="password" autocomplete="off" placeholder="粘贴管理员密钥"><button class="submit" id="load">验证并加载留言 →</button><div id="status" class="result" hidden></div></section>
+<div id="items"></div><footer><span>尤湖沿 · 管理后台</span><span>PRIVATE ADMIN</span></footer></main><script src="./config.js"></script><script src="./admin.js"></script></body></html>
