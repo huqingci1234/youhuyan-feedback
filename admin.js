@@ -10,9 +10,16 @@ import { createAuthClient } from "https://esm.sh/@neon/auth";
    const session=await auth.getSession();
    const user=session?.data?.user;
    if(!user||String(user.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("当前账号不是授权管理员邮箱。");
-   const token=await auth.token();
-   if(token?.error||!token?.data?.token)throw Error("获取登录凭证失败，请重新登录。");
-   bearer=token.data.token;
+   // Neon Auth 将 JWT 放在 getSession() 返回的 session.token 中。
+   // 旧版 token() 调用在部分 SDK 版本中不可用，优先使用当前会话内的 JWT。
+   let jwt=session?.data?.session?.token||"";
+   if(!jwt){
+     const token=await auth.token();
+     jwt=token?.data?.token||"";
+     if(token?.error)throw Error(token.error.message||"获取登录凭证失败。");
+   }
+   if(!jwt)throw Error("登录已成功，但会话中没有 JWT 凭证，请刷新页面后重新登录。");
+   bearer=jwt;
    $("loginPanel").hidden=true;$("signedPanel").hidden=false;
    $("signedEmail").textContent=user.email;
  }
