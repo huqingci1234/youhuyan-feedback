@@ -3,11 +3,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'api/**'
+      - 'api/index.mjs'
+      - 'api/package.json'
       - '.github/workflows/build-function.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -25,6 +26,14 @@ jobs:
           npx esbuild index.mjs --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs
           cd dist
           zip -q ../feedbackapi.zip index.mjs
+          base64 -w0 ../feedbackapi.zip > ../feedbackapi.b64
+      - name: Publish temporary bundle text for Neon deployment
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add api/feedbackapi.b64
+          git commit -m "Build temporary Neon Function bundle payload" || exit 0
+          git push
       - uses: actions/upload-artifact@v4
         with:
           name: feedbackapi-bundle
