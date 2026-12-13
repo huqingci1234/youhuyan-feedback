@@ -8,18 +8,11 @@ import { createAuthClient } from "https://esm.sh/@neon/auth";
  const say=(s,err=false)=>{const el=$("status");el.hidden=false;el.className="result"+(err?" error":"");el.textContent=s};
  async function getBearer(loginResult=null){
    const session=await auth.getSession();
-   const user=session?.data?.user;
+   const user=session?.data?.user||loginResult?.data?.user;
    if(!user||String(user.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("当前账号不是授权管理员邮箱。");
-   // Neon Auth 将 JWT 放在 getSession() 返回的 session.token 中。
-   // 旧版 token() 调用在部分 SDK 版本中不可用，优先使用当前会话内的 JWT。
-   // session.token 是 Better Auth 的会话标识，不是 API 所需的 JWT。
-   // 必须通过 Neon Auth 的 token() JWT 插件接口获取签名访问令牌。
-   let jwt="";
-   if(typeof auth.token!=="function")throw Error("当前 Neon Auth SDK 未提供 JWT token() 接口，请刷新后重试。");
-   const token=await auth.token();
-   if(token?.error)throw Error("获取管理员 JWT 失败："+(token.error.message||JSON.stringify(token.error)));
-   jwt=token?.data?.token||token?.data?.access_token||token?.token||"";
-   if(!jwt)throw Error("管理员登录成功，但没有取得 JWT 凭证；请退出后重新登录。");
+   // Neon Auth 的 JWT 位于 session.access_token；session.token 是浏览器会话标识，不能作为 API Bearer token。
+   const jwt=loginResult?.data?.session?.access_token||session?.data?.session?.access_token||"";
+   if(!jwt)throw Error("已登录，但 Neon Auth 没有返回 access_token。请稍后重试；无需手动填写凭证。");
    bearer=jwt;
    $("loginPanel").hidden=true;$("signedPanel").hidden=false;
    $("signedEmail").textContent=user.email;
