@@ -30,3 +30,5 @@ jobs:
           git add dist/function.zip.b64
           git commit -m "Temporary Neon deployment bundle"
           git push
+
+# trigger workflow registration
