@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="尤湖沿在线反馈入口，提交软件问题、图片和网络状态截图。">
+  <meta name="description" content="尤湖沿在线反馈入口，提交软件问题与建议。">
   <title>尤湖沿 · 在线反馈</title>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -17,7 +17,7 @@
     <section class="hero">
       <div class="eyebrow">SUPPORT · FEEDBACK</div>
       <h1>遇到问题？<br><em>直接告诉我。</em></h1>
-      <p>无需注册账号，写下遇到的问题，也可以上传截图。我会在后台查看并回复你。</p>
+      <p>无需注册账号，写下遇到的问题或建议。我会在后台查看并回复你。</p>
       <div class="hero-line"><span></span><span></span><span></span></div>
     </section>
     <nav class="tabs" aria-label="功能切换">
@@ -31,10 +31,6 @@
         <label for="message">问题描述 <b>*</b></label>
         <textarea id="message" name="message" maxlength="3000" required placeholder="请描述软件名称、版本、出现的问题，以及你尝试过的方法……"></textarea>
         <div class="counter"><span>尽量描述清楚，方便我排查</span><span id="count">0 / 3000</span></div>
-        <label>添加截图 <span>最多 4 张，每张不超过 8MB</span></label>
-        <label class="upload" for="images"><span class="upload-icon">＋</span><span><strong>选择图片</strong><small>支持 JPG、PNG、WEBP</small></span></label>
-        <input id="images" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-        <div id="preview" class="preview"></div>
         <button class="submit" type="submit">提交反馈 <span>→</span></button>
         <p class="privacy-note">🔒 你的留言仅管理员可见，其他访客无法查看。</p>
       </form>
