@@ -3,7 +3,7 @@ import { createAuthClient } from "https://esm.sh/@neon/auth";
  const api=((window.FEEDBACK_CONFIG||{}).API_BASE||"").replace(/\/$/,"");
  const auth=createAuthClient("https://ep-round-surf-be88xps2.neonauth.c-9.us-east-2.aws.neon.tech/feedback/auth");
  const $=id=>document.getElementById(id);
- const ADMIN_EMAIL="89781207@aliyun.com";
+ const ADMIN_EMAIL="89181207@aliyun.com";
  let bearer="";
  const say=(s,err=false)=>{const el=$("status");el.hidden=false;el.className="result"+(err?" error":"");el.textContent=s};
  async function getBearer(loginResult=null){
