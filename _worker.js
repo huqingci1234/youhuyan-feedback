@@ -76,9 +76,9 @@ async function api(request, env, url) {
       for (const f of files) {
         const aid=uuid(), objectKey=`feedback/${id}/${aid}`;
         await env.UPLOADS.put(objectKey, f.stream(), {httpMetadata:{contentType:f.type}});
+        uploaded.push(objectKey);
         await env.DB.prepare("INSERT INTO feedback_attachments (id,message_id,object_key,content_type,byte_size) VALUES (?,?,?,?,?)")
           .bind(aid,id,objectKey,f.type,f.size).run();
-        uploaded.push(objectKey);
       }
     } catch (e) {
       for (const k of uploaded) await env.UPLOADS.delete(k);
@@ -139,7 +139,7 @@ async function api(request, env, url) {
 export default {
   async fetch(request, env) {
     const url=new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
+    if (url.pathname === "/health" || url.pathname.startsWith("/api/")) {
       try { return await api(request,env,url); }
       catch (e) { console.error("feedback-worker",e); return fail("服务暂时不可用，请稍后再试",500); }
     }
