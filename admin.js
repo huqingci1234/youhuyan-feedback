@@ -1,7 +1,7 @@
 import { createAuthClient } from "https://esm.sh/@neon/auth";
 (() => {
  const api=((window.FEEDBACK_CONFIG||{}).API_BASE||"").replace(/\/$/,"");
- const auth=createAuthClient("https://ep-round-surf-be88xps2.neonauth.c-9.us-east-2.aws.neon.tech/feedback/auth");
+ const auth=createAuthClient(window.location.origin+"/auth");
  const $=id=>document.getElementById(id);
  const ADMIN_EMAIL="89181207@aliyun.com";
  let bearer="";
@@ -10,7 +10,6 @@ import { createAuthClient } from "https://esm.sh/@neon/auth";
    const session=await auth.getSession();
    const user=session?.data?.user||loginResult?.data?.user;
    if(!user||String(user.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("当前账号不是授权管理员邮箱。");
-   // Neon Auth SDK 会将 set-auth-jwt 响应头中的签名 JWT 注入 session.data.session.token。
    const jwt=session?.data?.session?.token||loginResult?.data?.session?.token||"";
    if(!jwt||jwt.split(".").length!==3)throw Error("已登录，但 Neon Auth SDK 尚未返回有效 JWT。请退出后重新登录一次。");
    bearer=jwt;
