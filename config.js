@@ -1,3 +1,2 @@
-// 部署 API 后，将 API_BASE 替换为 Neon Function 的 HTTPS invocation URL。
-// 例：https://<branch>-feedbackapi.compute.<cell>.us-east-2.aws.neon.tech
-window.FEEDBACK_CONFIG = { API_BASE: "" };
+// Neon Function endpoint. Keep administrator secrets on the server only.
+window.FEEDBACK_CONFIG = { API_BASE: "https://br-dawn-frost-bes3y64p-feedbackapi.compute.c-9.us-east-2.aws.neon.tech" };
