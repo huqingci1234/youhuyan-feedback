@@ -10,9 +10,9 @@ import { createAuthClient } from "https://esm.sh/@neon/auth";
    const session=await auth.getSession();
    const user=session?.data?.user||loginResult?.data?.user;
    if(!user||String(user.email||"").toLowerCase()!==ADMIN_EMAIL)throw Error("当前账号不是授权管理员邮箱。");
-   // Neon Auth 的 JWT 位于 session.access_token；session.token 是浏览器会话标识，不能作为 API Bearer token。
-   const jwt=loginResult?.data?.session?.access_token||session?.data?.session?.access_token||"";
-   if(!jwt)throw Error("已登录，但 Neon Auth 没有返回 access_token。请稍后重试；无需手动填写凭证。");
+   // Neon Auth SDK 会将 set-auth-jwt 响应头中的签名 JWT 注入 session.data.session.token。
+   const jwt=session?.data?.session?.token||loginResult?.data?.session?.token||"";
+   if(!jwt||jwt.split(".").length!==3)throw Error("已登录，但 Neon Auth SDK 尚未返回有效 JWT。请退出后重新登录一次。");
    bearer=jwt;
    $("loginPanel").hidden=true;$("signedPanel").hidden=false;
    $("signedEmail").textContent=user.email;
