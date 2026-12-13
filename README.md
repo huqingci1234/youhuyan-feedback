@@ -1,48 +1,23 @@
-# 尤湖沿 · 在线反馈
+# 尤湖沿 · Cloudflare 原生反馈平台
+- 前端/API：Cloudflare Pages Advanced Mode Worker
+- 数据库：Cloudflare D1（绑定名 `DB`）
+- 私有截图：Cloudflare R2（绑定名 `UPLOADS`）
+- 管理员 Secrets：`ADMIN_EMAIL`、`ADMIN_PASSWORD`、`SESSION_SECRET`
+- 不依赖 Neon、第三方 Auth 或外部 API。
 
-独立、手机优先的私密反馈入口。访客无需注册：填写昵称和问题描述，可附 4 张图片；提交后获得一次性查询凭证。只有管理员能查看全部留言并回复，普通访客不能浏览他人留言。
-
-## 当前服务架构
-
-- 前端：纯 HTML/CSS/JavaScript，GitHub Pages 工作流已加入。
-- API：Neon Functions（Node.js 24）+ PostgreSQL。
-- 图片：Neon Object Storage 私有桶 `feedback-uploads`，上传和查看使用短时签名 URL。
-- 管理端：`/admin.html`，输入管理员密钥后查看留言、回复。
-- API 地址：`https://br-dawn-frost-bes3y64p-feedbackapi.compute.c-9.us-east-2.aws.neon.tech`
-- 预留 API 自定义域名：`api.feedback.youhuyangroup.kk5.uk`（需要 DNS CNAME 指向 `fn-custom-domains.us-east-2.aws.neon.tech`）。
-
-## 发布前端
-
-1. GitHub 仓库 Settings → Pages。
-2. Build and deployment 的 Source 选择 **GitHub Actions**。
-3. 等待 Actions 中 Deploy feedback site to GitHub Pages 工作流成功。
-4. 默认地址为 `https://huqingci1234.github.io/youhuyan-feedback/`。
-5. 自定义域名 `feedback.youhuyangroup.kk5.uk` 需要单独配置 DNS，确认生效后再在 Pages 设置中填写。
-
-## 管理员
-
-打开网站的 `/admin.html`，输入管理员密钥。密钥只保存在服务端环境变量，不在前端代码中。不要把密钥提交到 GitHub。
+## 部署设置
+1. Pages 连接本仓库 `cloudflare-native` 分支。
+2. Framework preset 选 None；Build command 留空；Build output directory 填 `.`。
+3. Settings → Functions → D1 database bindings：变量名 `DB`，绑定新建 D1 数据库。
+4. 添加 R2 bucket binding：变量名 `UPLOADS`，绑定新建的私有 R2 bucket。
+5. 添加 Secrets：`ADMIN_EMAIL=89181207@aliyun.com`；`ADMIN_PASSWORD` 为自己设置的强密码；`SESSION_SECRET` 为至少 32 字节随机字符串。
+6. 在 D1 Console 执行 `migrations/0001_init.sql`，再导入旧留言数据（数据 SQL 单独给出，不放入公开仓库）。
 
 ## API
+- POST /api/feedback（multipart：nickname、message、images）
+- GET /api/feedback/:ticket
+- GET /api/attachment/:id?ticket=...
+- POST /api/admin/login；POST /api/admin/logout；GET /api/admin/session
+- GET /api/admin/feedback；POST /api/admin/reply
 
-- `GET /health`：健康检查
-- `POST /api/feedback`：提交昵称、问题描述和附件元数据，返回一次性查询凭证及图片上传签名 URL
-- `GET /api/feedback/:ticket`：凭证持有人查看自己的留言、图片和管理员回复
-- `GET /api/admin/feedback`：Bearer 管理员密钥，列出最近 100 条
-- `POST /api/admin/reply`：Bearer 管理员密钥，JSON `{ "message_id": "...", "body": "..." }`
-
-## 图片限制
-
-最多 4 张 JPG/PNG/WEBP，每张不超过 8MB。私有桶不开放匿名读取；用户查询时服务端验证凭证后签发 5 分钟下载链接。
-
-## 隐私与安全说明
-
-- 查询凭证只在提交成功时展示；服务端只保存凭证 SHA-256 哈希。
-- 管理员接口使用 Bearer Token。
-- 附件私有存储，下载需由服务端验证查询凭证后签发短时 URL。
-- 不要将数据库连接串、管理员密钥或对象存储凭据提交到 Git。
-- 当前仍需进行真实公网端到端测试，并补充速率限制/反滥用保护后，才适合大范围公开推广。
-
-## 当前进度
-
-API 已部署，数据库表和私有图片桶已核对，图片签名上传接口与管理员页面已加入代码。GitHub Pages 还需在仓库 Settings → Pages 中选择 GitHub Actions，并完成首次发布验证。
+图片最多 4 张，JPG/PNG/WEBP，每张不超过 8MB。访客只能用自己的查询凭证查看留言和图片。管理员会话使用 HttpOnly、Secure、SameSite=Strict Cookie。
